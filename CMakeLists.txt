@@ -17,7 +17,10 @@ FetchContent_MakeAvailable(raylib)
 add_library(focus_core STATIC src/app/focus_rules.cpp)
 target_include_directories(focus_core PUBLIC src)
 
-add_executable(focus_buddy src/main.cpp)
+add_executable(focus_buddy
+    src/main.cpp
+    src/pet/pet.cpp
+    src/ui/speech_bubble.cpp)
 target_link_libraries(focus_buddy PRIVATE focus_core raylib)
 
 if(WIN32)
