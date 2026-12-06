@@ -14,7 +14,9 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(raylib)
 
-add_library(focus_core STATIC src/app/focus_rules.cpp)
+add_library(focus_core STATIC
+    src/app/focus_rules.cpp
+    src/app/focus_session.cpp)
 target_include_directories(focus_core PUBLIC src)
 
 add_executable(focus_buddy
@@ -47,7 +49,9 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
-add_executable(focus_tests tests/focus_rules_test.cpp)
+add_executable(focus_tests
+    tests/focus_rules_test.cpp
+    tests/focus_session_test.cpp)
 target_link_libraries(focus_tests PRIVATE focus_core GTest::gtest_main)
 
 include(GoogleTest)

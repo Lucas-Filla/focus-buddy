@@ -2,6 +2,7 @@
 #include "platform/overlay.h"
 #include "platform/focus_monitor.h"
 #include "app/focus_rules.h"
+#include "app/focus_session.h"
 #include "pet/pet.h"
 #include "ui/speech_bubble.h"
 
@@ -11,6 +12,18 @@
 constexpr int   kWidth = 256;
 constexpr int   kHeight = 256;
 constexpr float kFocusPollSeconds = 1.0f;
+
+enum MenuItem { kStart25, kStart50, kStopSession, kQuit };
+
+const Color kInk = { 42, 20, 3, 255 };
+
+void drawTimer(double remainingSeconds) {
+    constexpr int kFontSize = 20;
+    const int totalSeconds = static_cast<int>(remainingSeconds + 0.999);
+    const char* text = TextFormat("%02d:%02d", totalSeconds / 60, totalSeconds % 60);
+    const int width = MeasureText(text, kFontSize);
+    DrawText(text, (kWidth - width) / 2, 64, kFontSize, kInk);
+}
 
 int main() {
     SetConfigFlags(FLAG_WINDOW_HIDDEN);
@@ -32,16 +45,19 @@ int main() {
           "You fcking chud.", "LOCK TF IN!", "Holy chudlite..", "This is a-paw-ling." },
         { "Good boy." });
 
-    FocusRules rules(FocusRulesConfig{
+    const FocusRulesConfig rulesConfig{
         .allowKeywords = { "Visual Studio", "Pixelorama", "Google Docs",
                               "CS 4040", "CS 3200", "CS 3620", "AI 3100", "CHEM 1510" },
         .blockKeywords = { "YouTube", "Reddit", "Netflix", "Instagram", "TikTok" },
         .ignoreKeywords = {},
         .graceSeconds = 10.0,
         .idleLimitSeconds = 300.0,
-        });
+    };
+    FocusRules rules(rulesConfig);
     FocusState lastState = rules.state();
     float focusPollTimer = 0.0f;
+
+    FocusSession session;
 
     if (!overlay::create(kWidth, kHeight)) {
         pet.unload();
@@ -49,30 +65,56 @@ int main() {
         CloseWindow();
         return 1;
     }
+    overlay::setMenu({ "Start 25-minute session", "Start 50-minute session", "Stop session", "Quit" });
 
     while (!overlay::shouldClose()) {
         const float dt = GetFrameTime();
 
-        focusPollTimer += dt;
-        if (focusPollTimer >= kFocusPollSeconds) {
-            focusPollTimer -= kFocusPollSeconds;
-            const std::string title = focus::activeWindowTitle();
-            const FocusState state = rules.update(title, focus::idleSeconds(), kFocusPollSeconds);
+        const int choice = overlay::takeMenuChoice();
+        if (choice == kQuit) break;
 
-            if (state != lastState) {
-                std::printf("STATE: %s -> %s  (\"%s\")\n", toString(lastState), toString(state), title.c_str());
+        if (choice == kStart25 || choice == kStart50) {
+            session.start(choice == kStart25 ? 25.0 : 50.0);
+            rules = FocusRules(rulesConfig);
+            lastState = rules.state();
+            focusPollTimer = 0.0f;
+            pet.setAgitated(false);
+            bubble.say("Let's lock in!", 3.0f);
+        }
+        else if (choice == kStopSession && session.isActive()) {
+            session.stop();
+            pet.setAgitated(false);
+            bubble.hide();
+        }
 
-                pet.setAgitated(state == FocusState::Distracted);
-                if (state == FocusState::Distracted) {
-                    bubble.scold();
+        if (session.isActive()) {
+            if (session.update(dt)) {
+                pet.setAgitated(false);
+                bubble.say("Session done!", 5.0f);
+            }
+            else {
+                focusPollTimer += dt;
+                if (focusPollTimer >= kFocusPollSeconds) {
+                    focusPollTimer -= kFocusPollSeconds;
+                    const std::string title = focus::activeWindowTitle();
+                    const FocusState state = rules.update(title, focus::idleSeconds(), kFocusPollSeconds);
+
+                    if (state != lastState) {
+                        std::printf("STATE: %s -> %s  (\"%s\")\n", toString(lastState), toString(state), title.c_str());
+
+                        pet.setAgitated(state == FocusState::Distracted);
+                        if (state == FocusState::Distracted) {
+                            bubble.scold();
+                        }
+                        else if (lastState == FocusState::Distracted && state != FocusState::Idle) {
+                            bubble.praise();
+                        }
+                        else if (lastState == FocusState::Distracted) {
+                            bubble.hide();
+                        }
+                        lastState = state;
+                    }
                 }
-                else if (lastState == FocusState::Distracted && state != FocusState::Idle) {
-                    bubble.praise();
-                }
-                else if (lastState == FocusState::Distracted) {
-                    bubble.hide();
-                }
-                lastState = state;
             }
         }
 
@@ -82,6 +124,9 @@ int main() {
         BeginTextureMode(canvas);
         ClearBackground(BLANK);
         pet.draw(kWidth, kHeight);
+        if (session.isActive()) {
+            drawTimer(session.remainingSeconds());
+        }
         bubble.draw(kWidth);
         EndTextureMode();
 

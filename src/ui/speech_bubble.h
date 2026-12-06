@@ -9,16 +9,19 @@ public:
 
     void scold();
     void praise();
+    void say(const std::string& text, float seconds);
     void hide();
 
     void update(float dt);
     void draw(int canvasWidth) const;
 
 private:
-    enum class Mode { Hidden, Scolding, Praising };
+    enum class Mode { Hidden, Scolding, Praising, Message };
 
     std::vector<std::string> scoldLines_;
     std::vector<std::string> praiseLines_;
+
+    std::string message_;
 
     Mode  mode_ = Mode::Hidden;
     int   line_ = 0;

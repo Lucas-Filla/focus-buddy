@@ -13,12 +13,46 @@ namespace {
     int     g_height = 0;
     bool    g_closeWanted = false;
 
+    std::vector<std::wstring> g_menuItems;
+    int g_menuChoice = -1;
+
     const wchar_t* kClassName = L"FocusBuddyOverlay";
+
+    std::wstring toWide(const std::string& utf8) {
+        if (utf8.empty()) return {};
+        int length = MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), static_cast<int>(utf8.size()), nullptr, 0);
+        std::wstring wide(length, L'\0');
+        MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), static_cast<int>(utf8.size()), wide.data(), length);
+        return wide;
+    }
+
+    void showMenu(HWND window) {
+        if (g_menuItems.empty()) return;
+
+        HMENU menu = CreatePopupMenu();
+        for (size_t i = 0; i < g_menuItems.size(); ++i) {
+            AppendMenuW(menu, MF_STRING, i + 1, g_menuItems[i].c_str());
+        }
+
+        POINT cursor{};
+        GetCursorPos(&cursor);
+        SetForegroundWindow(window);
+        const int chosen = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON,
+            cursor.x, cursor.y, 0, window, nullptr);
+        PostMessageW(window, WM_NULL, 0, 0);
+        DestroyMenu(menu);
+
+        if (chosen > 0) g_menuChoice = chosen - 1;
+    }
 
     LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
         switch (message) {
         case WM_NCHITTEST:
             return HTCAPTION;
+
+        case WM_NCRBUTTONUP:
+            showMenu(window);
+            return 0;
 
         case WM_KEYDOWN:
             if (wParam == VK_ESCAPE) {
@@ -34,7 +68,7 @@ namespace {
         return DefWindowProcW(window, message, wParam, lParam);
     }
 
-} 
+}  // namespace
 
 namespace overlay {
 
@@ -60,7 +94,7 @@ namespace overlay {
         BITMAPINFO info{};
         info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
         info.bmiHeader.biWidth = width;
-        info.bmiHeader.biHeight = -height;  
+        info.bmiHeader.biHeight = -height;
         info.bmiHeader.biPlanes = 1;
         info.bmiHeader.biBitCount = 32;
         info.bmiHeader.biCompression = BI_RGB;
@@ -113,4 +147,17 @@ namespace overlay {
         g_window = nullptr;
     }
 
-}
+    void setMenu(const std::vector<std::string>& items) {
+        g_menuItems.clear();
+        for (const std::string& item : items) {
+            g_menuItems.push_back(toWide(item));
+        }
+    }
+
+    int takeMenuChoice() {
+        const int choice = g_menuChoice;
+        g_menuChoice = -1;
+        return choice;
+    }
+
+}  // namespace overlay

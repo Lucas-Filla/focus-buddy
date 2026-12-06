@@ -41,6 +41,12 @@ void SpeechBubble::praise() {
     timer_ = kPraiseSeconds;
 }
 
+void SpeechBubble::say(const std::string& text, float seconds) {
+    mode_ = Mode::Message;
+    message_ = text;
+    timer_ = seconds;
+}
+
 void SpeechBubble::hide() {
     mode_ = Mode::Hidden;
 }
@@ -53,7 +59,7 @@ void SpeechBubble::update(float dt) {
             line_ = (line_ + 1) % static_cast<int>(scoldLines_.size());
         }
     }
-    else if (mode_ == Mode::Praising) {
+    else if (mode_ != Mode::Hidden) {
         timer_ -= dt;
         if (timer_ <= 0.0f) hide();
     }
@@ -61,7 +67,9 @@ void SpeechBubble::update(float dt) {
 
 void SpeechBubble::draw(int canvasWidth) const {
     if (mode_ == Mode::Hidden) return;
-    const std::string& text = (mode_ == Mode::Scolding) ? scoldLines_[line_] : praiseLines_[line_];
+    const std::string& text = (mode_ == Mode::Scolding) ? scoldLines_[line_]
+        : (mode_ == Mode::Praising) ? praiseLines_[line_]
+        : message_;
 
     const float width = static_cast<float>(MeasureText(text.c_str(), kFontSize) + kPadding * 2);
     const float height = static_cast<float>(kFontSize + kPadding * 2);
