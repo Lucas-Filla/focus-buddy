@@ -10,6 +10,7 @@ public:
     void scold();
     void praise();
     void say(const std::string& text, float seconds);
+    void show(const std::string& text);
     void hide();
 
     void update(float dt);
@@ -22,6 +23,7 @@ private:
     std::vector<std::string> praiseLines_;
 
     std::string message_;
+    bool        pinned_ = false;
 
     Mode  mode_ = Mode::Hidden;
     int   line_ = 0;

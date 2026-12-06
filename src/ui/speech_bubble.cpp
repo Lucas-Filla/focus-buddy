@@ -45,6 +45,13 @@ void SpeechBubble::say(const std::string& text, float seconds) {
     mode_ = Mode::Message;
     message_ = text;
     timer_ = seconds;
+    pinned_ = false;
+}
+
+void SpeechBubble::show(const std::string& text) {
+    mode_ = Mode::Message;
+    message_ = text;
+    pinned_ = true;
 }
 
 void SpeechBubble::hide() {
@@ -59,7 +66,7 @@ void SpeechBubble::update(float dt) {
             line_ = (line_ + 1) % static_cast<int>(scoldLines_.size());
         }
     }
-    else if (mode_ != Mode::Hidden) {
+    else if (mode_ != Mode::Hidden && !pinned_) {
         timer_ -= dt;
         if (timer_ <= 0.0f) hide();
     }

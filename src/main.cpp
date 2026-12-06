@@ -116,14 +116,19 @@ int main() {
                         std::printf("STATE: %s -> %s  (\"%s\")\n", toString(lastState), toString(state), title.c_str());
 
                         pet.setAgitated(state == FocusState::Distracted);
+                        session.setPaused(state == FocusState::Idle);
+
                         if (state == FocusState::Distracted) {
                             bubble.scold();
                         }
-                        else if (lastState == FocusState::Distracted && state != FocusState::Idle) {
-                            bubble.praise();
+                        else if (state == FocusState::Idle) {
+                            bubble.show("You still there?");
                         }
                         else if (lastState == FocusState::Distracted) {
-                            bubble.hide();
+                            bubble.praise();
+                        }
+                        else if (lastState == FocusState::Idle) {
+                            bubble.say("Welcome back!", 3.0f);
                         }
                         lastState = state;
                     }
