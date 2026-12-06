@@ -132,7 +132,7 @@ int main() {
                         std::printf("STATE: %s -> %s  (\"%s\")\n", toString(lastState), toString(state), title.c_str());
 
                         pet.setAgitated(state == FocusState::Distracted);
-                        session.setPaused(state == FocusState::Idle);
+                        session.setPaused(state == FocusState::Idle || state == FocusState::Distracted);
 
                         if (state == FocusState::Distracted) {
                             bubble.scold();
