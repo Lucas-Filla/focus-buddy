@@ -13,18 +13,21 @@ constexpr int   kWidth = 256;
 constexpr int   kHeight = 256;
 constexpr float kFocusPollSeconds = 1.0f;
 
-enum MenuItem { kStart25, kStart50, kStopSession, kQuit };
+enum MenuItem { kStart25, kStart50, kStartStopwatch, kStopSession, kQuit };
 
 const Color kInk = { 42, 20, 3, 255 };
 
-void drawTimer(double remainingSeconds) {
+void drawTimer(int totalSeconds) {
     constexpr int kFontSize = 20;
     constexpr int kOutline = 2;
     constexpr int kMarginRight = 32;
     constexpr int kY = 64;
 
-    const int totalSeconds = static_cast<int>(remainingSeconds + 0.999);
-    const char* text = TextFormat("%02d:%02d", totalSeconds / 60, totalSeconds % 60);
+    const int hours = totalSeconds / 3600;
+    const int minutes = (totalSeconds % 3600) / 60;
+    const int seconds = totalSeconds % 60;
+    const char* text = (hours > 0) ? TextFormat("%d:%02d:%02d", hours, minutes, seconds)
+        : TextFormat("%02d:%02d", minutes, seconds);
     const int width = MeasureText(text, kFontSize);
     const int x = kWidth - width - kMarginRight;
 
@@ -78,7 +81,8 @@ int main() {
         CloseWindow();
         return 1;
     }
-    overlay::setMenu({ "Start 25-minute session", "Start 50-minute session", "Stop session", "Quit" });
+    overlay::setMenu({ "Start 25-minute session", "Start 50-minute session", "Start stopwatch session",
+                       "Stop session", "Quit" });
 
     while (!overlay::shouldClose()) {
         const float dt = GetFrameTime();
@@ -86,8 +90,13 @@ int main() {
         const int choice = overlay::takeMenuChoice();
         if (choice == kQuit) break;
 
-        if (choice == kStart25 || choice == kStart50) {
-            session.start(choice == kStart25 ? 25.0 : 50.0);
+        if (choice == kStart25 || choice == kStart50 || choice == kStartStopwatch) {
+            if (choice == kStartStopwatch) {
+                session.startStopwatch();
+            }
+            else {
+                session.start(choice == kStart25 ? 25.0 : 50.0);
+            }
             rules = FocusRules(rulesConfig);
             lastState = rules.state();
             focusPollTimer = 0.0f;
@@ -95,9 +104,16 @@ int main() {
             bubble.say("Let's lock in!", 3.0f);
         }
         else if (choice == kStopSession && session.isActive()) {
+            const bool wasStopwatch = session.kind() == FocusSession::Kind::Stopwatch;
             session.stop();
             pet.setAgitated(false);
-            bubble.hide();
+            if (wasStopwatch) {
+                const int minutes = static_cast<int>(session.elapsedSeconds() / 60.0);
+                bubble.say(TextFormat("%d min focused!", minutes), 5.0f);
+            }
+            else {
+                bubble.hide();
+            }
         }
 
         if (session.isActive()) {
@@ -143,7 +159,12 @@ int main() {
         ClearBackground(BLANK);
         pet.draw(kWidth, kHeight);
         if (session.isActive()) {
-            drawTimer(session.remainingSeconds());
+            if (session.kind() == FocusSession::Kind::Countdown) {
+                drawTimer(static_cast<int>(session.remainingSeconds() + 0.999));
+            }
+            else {
+                drawTimer(static_cast<int>(session.elapsedSeconds()));
+            }
         }
         bubble.draw(kWidth);
         EndTextureMode();

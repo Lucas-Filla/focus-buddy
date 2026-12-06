@@ -78,3 +78,52 @@ TEST(FocusSession, StartingClearsPause) {
     session.start(1.0);
     EXPECT_FALSE(session.isPaused());
 }
+
+TEST(FocusSession, StopwatchCountsUp) {
+    FocusSession session;
+    session.startStopwatch();
+    EXPECT_TRUE(session.isActive());
+    EXPECT_EQ(session.kind(), FocusSession::Kind::Stopwatch);
+    EXPECT_FALSE(session.update(90.0));
+    EXPECT_DOUBLE_EQ(session.elapsedSeconds(), 90.0);
+}
+
+TEST(FocusSession, StopwatchNeverFinishesOnItsOwn) {
+    FocusSession session;
+    session.startStopwatch();
+    EXPECT_FALSE(session.update(10.0 * 60.0 * 60.0));
+    EXPECT_TRUE(session.isActive());
+}
+
+TEST(FocusSession, StopwatchPausesWhileIdle) {
+    FocusSession session;
+    session.startStopwatch();
+    session.update(30.0);
+    session.setPaused(true);
+    session.update(300.0);
+    EXPECT_DOUBLE_EQ(session.elapsedSeconds(), 30.0);
+}
+
+TEST(FocusSession, StopKeepsElapsedTime) {
+    FocusSession session;
+    session.startStopwatch();
+    session.update(125.0);
+    session.stop();
+    EXPECT_DOUBLE_EQ(session.elapsedSeconds(), 125.0);
+}
+
+TEST(FocusSession, CountdownAlsoTracksElapsed) {
+    FocusSession session;
+    session.start(1.0);
+    session.update(20.0);
+    EXPECT_DOUBLE_EQ(session.elapsedSeconds(), 20.0);
+}
+
+TEST(FocusSession, StartingResetsElapsed) {
+    FocusSession session;
+    session.startStopwatch();
+    session.update(50.0);
+    session.start(1.0);
+    EXPECT_DOUBLE_EQ(session.elapsedSeconds(), 0.0);
+    EXPECT_EQ(session.kind(), FocusSession::Kind::Countdown);
+}
