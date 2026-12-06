@@ -19,10 +19,23 @@ const Color kInk = { 42, 20, 3, 255 };
 
 void drawTimer(double remainingSeconds) {
     constexpr int kFontSize = 20;
+    constexpr int kOutline = 2;
+    constexpr int kMarginRight = 32;
+    constexpr int kY = 64;
+
     const int totalSeconds = static_cast<int>(remainingSeconds + 0.999);
     const char* text = TextFormat("%02d:%02d", totalSeconds / 60, totalSeconds % 60);
     const int width = MeasureText(text, kFontSize);
-    DrawText(text, (kWidth - width) / 2, 64, kFontSize, kInk);
+    const int x = kWidth - width - kMarginRight;
+
+    for (int dx = -kOutline; dx <= kOutline; dx += kOutline) {
+        for (int dy = -kOutline; dy <= kOutline; dy += kOutline) {
+            if (dx != 0 || dy != 0) {
+                DrawText(text, x + dx, kY + dy, kFontSize, kInk);
+            }
+        }
+    }
+    DrawText(text, x, kY, kFontSize, WHITE);
 }
 
 int main() {
