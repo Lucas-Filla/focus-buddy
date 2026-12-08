@@ -8,6 +8,7 @@
 
 #include <cstdio>
 #include <string>
+#include <algorithm>
 
 constexpr int   kWidth = 256;
 constexpr int   kHeight = 256;
@@ -85,7 +86,8 @@ int main() {
                        "Stop session", "Quit" });
 
     while (!overlay::shouldClose()) {
-        const float dt = GetFrameTime();
+        constexpr float kMaxFrameSeconds = 0.25f;
+        const float dt = std::min(GetFrameTime(), kMaxFrameSeconds);
 
         const int choice = overlay::takeMenuChoice();
         if (choice == kQuit) break;
